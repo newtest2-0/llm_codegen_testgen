@@ -1,347 +1,159 @@
-# 🚀 CodeForge - 智能代码生成平台
+# CodeForge
 
-<div align="center">
+CodeForge 是基于 FastAPI 和原生 JavaScript 构建的多模型代码生成、测试合成与静态质量评估平台。输入一份需求，即可并发调用云端或本地模型，横向比较候选实现。对于 Python 代码，平台还能结合 AST 分析生成 `pytest` 用例，并给出静态评分和改进建议。
 
-![CodeForge Logo](https://img.shields.io/badge/CodeForge-智能代码生成-blue?style=for-the-badge&logo=code&logoColor=white)
+## 核心功能
 
-**专业的多模型代码生成、测试生成和质量评估平台**
+- **多模型并发生成**：`ProviderManager` 统一管理 OpenAI 兼容接口、Anthropic、Google 和 Ollama。生成接口通过 `asyncio.gather` 并发请求各模型，单路调用失败时保留错误信息和其他模型的结果。
+- **AST 驱动的测试合成**：使用 Python `ast` 提取函数签名、参数和复杂度信息，结合需求与角色提示词，生成针对功能、边界条件或性能的 `pytest` 用例。
+- **静态质量评估**：检查语法、可维护性、代码规范、安全性、文档覆盖和复杂度，展示各候选实现的综合得分，标出最高分方案并给出改进建议。
+- **需求与结果管理**：支持需求优化、按服务商配置密钥、查看本地历史记录和对比生成结果。代码与测试可导出为 Python 或纯文本文件，需求文档可保存为 Markdown。当前“ZIP”选项会将所选内容合并为 `codeforge_package.txt`。
 
-[![Python](https://img.shields.io/badge/Python-3.8+-blue?style=flat-square&logo=python)](https://python.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Latest-green?style=flat-square&logo=fastapi)](https://fastapi.tiangolo.com)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-CSS-38B2AC?style=flat-square&logo=tailwind-css)](https://tailwindcss.com)
-[![License](https://img.shields.io/badge/License-MIT-yellow?style=flat-square)](LICENSE)
+## 技术栈
 
-</div>
+| 模块 | 技术选型 |
+| --- | --- |
+| 后端 | Python（建议 3.10 或 3.11）、FastAPI、Uvicorn、Pydantic、`asyncio` |
+| 前端 | HTML5、原生 JavaScript、Tailwind CSS |
+| 代码分析与测试合成 | Python AST、`pytest` |
+| 模型接入 | HTTPX、OpenAI 兼容接口、Anthropic API、Google API、Ollama |
 
-## ✨ 功能特性
+## 项目结构
 
-### 🎯 **核心功能**
-- 🤖 **多模型并行生成** - 同时使用8种AI模型生成代码，提供多样化解决方案
-- 🧪 **智能测试生成** - 自动为生成的代码创建完整的pytest测试用例
-- 📊 **综合质量评估** - 基于BLEU分数、测试通过率、AST质量的智能评分系统
-- 🏆 **最佳方案推荐** - 自动选择综合得分最高的代码实现
-- 🔄 **自动重试机制** - API调用失败时智能重试，确保服务稳定性
+```text
+llm_codegen_testgen/
+├── backend/
+│   ├── api/
+│   │   ├── routes/                # 生成、测试、评估、需求与设置接口
+│   │   └── middleware.py          # 请求中间件与异常处理
+│   ├── core/
+│   │   ├── config.py              # 配置加载
+│   │   ├── providers/             # 模型适配器与 ProviderManager
+│   │   └── evaluators/
+│   │       ├── code_quality.py    # 静态分析与综合评分
+│   │       └── test_generator.py  # AST 解析与测试合成
+│   ├── models/                    # Pydantic 数据模型
+│   └── app.py                     # FastAPI 应用入口
+├── web/
+│   ├── templates/index.html       # 主页面
+│   ├── static/js/main.js          # 生成、对比与导出
+│   ├── static/js/requirements.js  # 需求管理
+│   └── start_server.py            # 前端静态文件服务
+├── config.json                    # 模型与服务商配置
+├── .env.example                   # 环境变量模板
+├── requirements.txt               # Python 依赖
+├── start.py                       # 跨平台启动入口
+└── start.bat                      # Windows 启动入口
+```
 
-### 🎨 **用户界面**
-- 📱 **现代化设计** - 基于Tailwind CSS的响应式界面，支持移动端
-- 🕐 **历史记录管理** - 自动保存生成历史，支持重新加载和管理
-- 📥 **多格式导出** - 支持ZIP、Python文件、Markdown等多种导出格式
-- ⚙️ **滚动式设置** - 直观的API配置界面，支持独立保存各提供商密钥
-- 🎯 **快捷操作** - 双重快捷按钮设计，提升操作效率
+## 快速开始
 
-### 🔧 **技术特性**
-- 🏗️ **简洁架构** - 清晰的前后端分离架构，易于维护和扩展
-- 🚀 **高性能** - 异步处理，支持并发请求
-- 🛡️ **安全可靠** - 完善的错误处理和数据验证
-- 📈 **可扩展性** - 插件化的模型提供者架构，轻松添加新模型
+### 1. 准备环境
 
-## 🚀 快速开始
-
-### 1. 环境准备
+以下步骤对应包含需求管理功能的 `vertin1` 分支。
 
 ```bash
-# 克隆项目
-git clone <repository-url>
+git clone --branch vertin1 https://github.com/newtest2-0/llm_codegen_testgen.git
 cd llm_codegen_testgen
-
-# 创建虚拟环境
 python -m venv .venv
-
-# 激活虚拟环境
-.venv\Scripts\activate     # Windows
-# 或
-source .venv/bin/activate  # Linux/Mac
-
-# 安装依赖
-pip install -r requirements.txt
 ```
 
-### 2. 配置API密钥
+在 macOS 或 Linux 上激活虚拟环境并复制配置模板。若系统仅提供 `python3`，请用 `python3 -m venv .venv` 创建环境。
 
-#### 方式一：使用环境变量文件（推荐）
 ```bash
-# 复制环境变量模板
+source .venv/bin/activate
 cp .env.example .env
-
-# 编辑.env文件，填入你的API密钥
 ```
 
-#### 方式二：在Web界面中配置
-启动项目后，点击右上角"设置"按钮，在滚动式API配置界面中输入密钥。
+在 Windows PowerShell 中执行以下命令。
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+Copy-Item .env.example .env
+```
+
+激活环境后安装依赖。
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+### 2. 配置模型服务
+
+在项目根目录的 `.env` 中填写所需服务的密钥和接口地址，变量名见[支持的模型服务](#支持的模型服务)。使用本地 Ollama 时，请先启动 Ollama 并确保已安装所选模型。
+
+也可以启动后在 Web 界面的“设置”中按服务商保存密钥。已保存的密钥优先于环境变量。部分适配器在缺少密钥时会返回演示代码。
+
+> 建议使用 `.env` 管理密钥。Web 设置可能将密钥写入浏览器本地存储和后端的 `.api_keys.json`。提交代码前请检查变更，避免将真实密钥提交到仓库。
 
 ### 3. 启动服务
 
-#### 一键启动（推荐）
-```bash
-# 最简单方式 - Windows用户
-start.bat
+在项目根目录运行以下命令，Windows 用户也可以直接运行 `start.bat`。
 
-# 跨平台用户
+```bash
 python start.py
-
-# 高级用户 - 使用工具目录中的详细脚本
-python tools/run.py        # 跨平台详细版本
-tools/run.bat             # Windows批处理版本
-tools/run.ps1             # PowerShell增强版本
-
-# 首次使用建议先运行环境设置
-python tools/setup.py
 ```
 
-#### 传统启动方式
-```bash
-# 使用原始启动脚本
-python scripts/start.py
+如需分别启动前后端，请打开两个终端，均从项目根目录进入并激活虚拟环境。
 
-# 手动启动
-# 启动后端（终端1）
+**终端 1 · 后端 API**
+
+```bash
 cd backend
-uvicorn app:app --host 0.0.0.0 --port 8000 --reload
-
-# 启动前端（终端2）
-cd web
-python start_server.py
+python -m uvicorn app:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### 4. 访问应用
-
-| 服务 | 地址 | 说明 |
-|------|------|------|
-| 🖥️ **Web界面** | http://localhost:8080 | 主要操作界面 |
-| 📚 **API文档** | http://localhost:8000/docs | Swagger文档 |
-| ❤️ **健康检查** | http://localhost:8000/health | 服务状态 |
-
-## 🤖 支持的AI模型
-
-| 提供商 | 模型 | 环境变量 | 特点 |
-|--------|------|----------|------|
-| 🤖 **OpenAI** | gpt-4o-mini | `OPENAI_API_KEY` | 高质量代码生成 |
-| 🔍 **DeepSeek** | deepseek-chat | `DEEPSEEK_API_KEY` | 专业编程模型 |
-| 🎭 **Claude** | claude-3-5-sonnet | `ANTHROPIC_API_KEY` | 代码推理能力强 |
-| 💎 **Gemini** | gemini-1.5-flash | `GOOGLE_API_KEY` | 快速响应 |
-| 🌟 **通义千问** | qwen-plus | `QWEN_API_KEY` | 中文友好 |
-| 🏔️ **百川智能** | Baichuan4 | `BAICHUAN_API_KEY` | 国产化选择 |
-| 🧠 **ChatGLM** | glm-4-plus | `CHATGLM_API_KEY` | 智谱AI |
-| 🦙 **LLaMA** | llama3.1:8b | `OLLAMA_BASE_URL` | 本地部署 |
-
-## 📖 使用指南
-
-### 基本使用流程
-
-1. **输入需求** - 在"项目需求"区域详细描述你的代码需求
-2. **选择语言** - 选择目标编程语言（默认Python）
-3. **选择模型** - 勾选要使用的AI模型（建议多选）
-4. **生成代码** - 点击"生成代码"按钮开始生成
-5. **查看结果** - 系统会显示各模型的生成结果和综合评分
-6. **选择方案** - 查看推荐的最佳方案或选择其他方案
-
-### 高级功能
-
-#### 📚 历史记录管理
-- **自动保存**：每次生成的结果自动保存到本地
-- **重新加载**：点击历史记录可重新加载到表单
-- **批量管理**：支持删除不需要的历史记录
-
-#### 📥 代码导出
-- **多种格式**：ZIP压缩包、Python文件、纯文本、Markdown
-- **自定义内容**：可选择导出代码、测试用例、评测结果
-- **一键下载**：生成后立即下载到本地
-
-#### ⚙️ 系统设置
-- **API管理**：滚动式界面配置各提供商API密钥
-- **系统偏好**：设置默认语言、自动保存等选项
-- **实时状态**：显示API配置状态和连接情况
-
-## 🏗️ 项目架构
-
-```
-llm_codegen_testgen/
-├── 🏠 backend/                 # 后端服务
-│   ├── 🔌 api/                # API接口层
-│   │   ├── routes/           # 路由定义
-│   │   └── middleware.py     # 中间件
-│   ├── 🧠 core/               # 核心模块
-│   │   ├── config.py         # 配置管理
-│   │   ├── providers/        # AI模型提供者
-│   │   └── evaluators/       # 代码评估器
-│   ├── 📋 models/             # 数据模型
-│   ├── 🔧 services/           # 业务服务
-│   ├── 🛠️ utils/              # 工具函数
-│   └── 🚀 app.py              # 主应用入口
-├── 🌐 web/                    # 前端界面
-│   ├── 📄 templates/          # HTML模板
-│   │   └── index.html        # 主页面
-│   ├── 📦 static/             # 静态资源
-│   │   └── js/main.js        # 主要逻辑
-│   └── 🖥️ start_server.py     # 前端服务器
-├── 📜 scripts/                # 原始启动和演示脚本
-│   ├── start.py              # 原始启动脚本
-│   └── demo_*.py             # 演示脚本
-├── 🛠️ tools/                  # 工具和启动脚本
-│   ├── run.py                # 跨平台启动脚本
-│   ├── run.bat               # Windows批处理启动
-│   ├── run.ps1               # PowerShell启动脚本
-│   └── setup.py              # 环境设置脚本
-├── 📚 docs/                   # 项目文档
-│   ├── 启动说明.md             # 启动使用指南
-│   ├── CHANGELOG.md          # 更新日志
-│   └── CONTRIBUTING.md       # 贡献指南
-├── 🚀 start.py                # 快速启动（根目录）
-├── 🖱️ start.bat               # Windows快速启动
-├── ⚙️ config.json             # 系统配置
-├── 📝 .env.example            # 环境变量模板
-├── 🚫 .gitignore              # Git忽略文件
-├── 📦 requirements.txt        # Python依赖
-├── 📄 LICENSE                 # 开源许可证
-└── 📖 README.md               # 项目文档
-```
-
-## 🔧 配置说明
-
-### 环境变量配置
-
-创建 `.env` 文件并配置以下变量：
+**终端 2 · 前端静态服务**
 
 ```bash
-# OpenAI
-OPENAI_API_KEY=sk-your-openai-key
-OPENAI_BASE_URL=https://api.openai.com/v1
-
-# DeepSeek
-DEEPSEEK_API_KEY=sk-your-deepseek-key
-DEEPSEEK_BASE_URL=https://api.deepseek.com
-
-# Anthropic Claude
-ANTHROPIC_API_KEY=sk-ant-your-claude-key
-
-# Google Gemini
-GOOGLE_API_KEY=your-google-api-key
-
-# 通义千问
-QWEN_API_KEY=your-qwen-key
-QWEN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-
-# 百川智能
-BAICHUAN_API_KEY=your-baichuan-key
-BAICHUAN_BASE_URL=https://api.baichuan-ai.com/v1
-
-# ChatGLM
-CHATGLM_API_KEY=your-chatglm-key
-CHATGLM_BASE_URL=https://open.bigmodel.cn/api/paas/v4
-
-# Ollama (本地)
-OLLAMA_BASE_URL=http://localhost:11434/v1
-OLLAMA_API_KEY=ollama
+python web/start_server.py
 ```
 
-### 系统配置
+### 4. 访问服务
 
-`config.json` 文件包含以下配置：
+| 服务 | 默认地址 | 用途 |
+| --- | --- | --- |
+| Web 界面 | [localhost:8080](http://localhost:8080/) | 输入需求，选择模型，查看和对比结果 |
+| API 文档 | [localhost:8000/docs](http://localhost:8000/docs) | 查看接口定义并调试请求 |
+| 健康检查 | [localhost:8000/health](http://localhost:8000/health) | 确认后端服务是否启动 |
 
-- **providers**: AI模型提供者配置
-- **scoring**: 评分权重设置
-- **enhanced_evaluation**: 增强评估配置
+## 支持的模型服务
 
-## 📊 评分系统
+下表列出 [config.json](config.json) 中的模型示例。实际可用的模型取决于服务商、账号权限和本地安装情况。
 
-### 基础评分指标
+| 服务商 | 示例模型 | 密钥与地址配置 |
+| --- | --- | --- |
+| OpenAI | `gpt-4o-mini` | `OPENAI_API_KEY`、`OPENAI_BASE_URL` |
+| DeepSeek | `deepseek-chat` | `DEEPSEEK_API_KEY`、`DEEPSEEK_BASE_URL` |
+| Anthropic | `claude-3-5-sonnet-20241022` | `ANTHROPIC_API_KEY` |
+| Google | `gemini-1.5-flash` | `GOOGLE_API_KEY` |
+| 通义千问 | `qwen-plus` | `QWEN_API_KEY`、`QWEN_BASE_URL` |
+| 百川智能 | `Baichuan4` | `BAICHUAN_API_KEY`、`BAICHUAN_BASE_URL` |
+| 智谱 AI | `glm-4-plus` | `CHATGLM_API_KEY`、`CHATGLM_BASE_URL` |
+| Ollama（原生接口） | `codellama:7b-code` | `config.json` 中的 `base_url`，默认 `http://localhost:11434` |
+| Ollama（OpenAI 兼容接口） | `llama3.1:8b` | `OLLAMA_BASE_URL`、`LLAMA_API_KEY` |
 
-| 指标 | 权重 | 说明 |
-|------|------|------|
-| **BLEU分数** | 35% | 代码与参考实现的相似度 |
-| **测试通过率** | 45% | 自动生成测试的通过情况 |
-| **AST质量** | 20% | 代码结构和语法质量 |
+兼容接口的 `llama` 配置在 `config.json` 中声明了 `OLLAMA_API_KEY`，当前密钥读取逻辑按服务名查找 `LLAMA_API_KEY`。仅使用本地 Ollama 时，可直接选择原生接口。
 
-### 增强评分指标
+## 静态评估维度
 
-| 指标 | 权重 | 说明 |
-|------|------|------|
-| **功能性** | 35% | 代码功能完整性和正确性 |
-| **代码质量** | 25% | 代码规范和最佳实践 |
-| **代码风格** | 15% | 编码风格和可读性 |
-| **安全性** | 15% | 安全漏洞和风险评估 |
-| **可维护性** | 10% | 代码的可维护和扩展性 |
+[静态评估器](backend/core/evaluators/code_quality.py) 在 `_calculate_overall_score` 中对六项分数加权求和。修改 `config.json` 中的 `scoring.weights` 不会改变这套评分权重。
 
-## 🔍 故障排除
+| 评估维度 | 权重 | 检查重点 |
+| --- | ---: | --- |
+| 语法正确性 | 30% | Python 源码能否解析为 AST |
+| 可维护性 | 25% | 综合语法、风格、安全、文档和复杂度计算维护指数 |
+| 代码规范 | 15% | 行长、缩进、命名、导入和空白字符 |
+| 安全性 | 15% | 高风险函数调用、潜在注入模式和硬编码密钥 |
+| 文档覆盖 | 10% | 文档字符串覆盖率和注释比例 |
+| 复杂度 | 5% | 根据圈复杂度计算得分，另提供嵌套深度和函数长度等信息 |
 
-### 常见问题
+### 如何解读评估结果
 
-#### 🔴 服务启动失败
-```bash
-# 检查端口占用
-netstat -ano | findstr :8000  # Windows
-lsof -i :8000                 # Linux/Mac
+[评估接口](backend/api/routes/evaluation.py) `POST /api/v1/evaluation/evaluate` 返回的 `bleu` 固定为 `0.8`，仅作占位。接口根据静态综合分是否严格大于 `0.7` 推算 `passed`、`failed` 和 `exit_code`，没有实际运行 `pytest`。
 
-# 重新安装依赖
-pip install -r requirements.txt --force-reinstall
-```
+静态得分可用于筛选候选代码。要确认功能正确性、测试通过率或性能，请先审查生成的代码与用例，再在隔离环境中执行测试或压测，并以实际运行记录为准。
 
-#### 🔴 API调用失败
-1. **检查API密钥**：确保在 `.env` 文件或Web界面中正确配置
-2. **网络连接**：某些API可能需要代理或VPN
-3. **配额限制**：检查API使用配额是否已用完
-4. **Base URL**：确保各提供商的Base URL配置正确
+## 许可证
 
-#### 🔴 前端无响应
-1. **清除缓存**：刷新页面或清除浏览器缓存
-2. **检查控制台**：打开浏览器开发者工具查看错误信息
-3. **重启服务**：停止服务后重新启动
-
-#### 🔴 代码生成质量差
-1. **优化需求描述**：提供更详细和具体的需求描述
-2. **选择合适模型**：不同模型擅长不同类型的代码生成
-3. **调整评分权重**：在 `config.json` 中调整评分权重
-
-### 调试模式
-
-启动调试模式获取更多日志信息：
-
-```bash
-# 后端调试
-cd backend
-uvicorn app:app --host 0.0.0.0 --port 8000 --reload --log-level debug
-
-# 查看详细日志
-tail -f logs/app.log  # 如果配置了日志文件
-```
-
-## 🤝 贡献指南
-
-欢迎贡献代码！请遵循以下步骤：
-
-1. **Fork** 项目
-2. **创建特性分支** (`git checkout -b feature/AmazingFeature`)
-3. **提交更改** (`git commit -m 'Add some AmazingFeature'`)
-4. **推送到分支** (`git push origin feature/AmazingFeature`)
-5. **创建Pull Request**
-
-### 开发规范
-
-- **代码风格**：遵循PEP8规范
-- **提交信息**：使用清晰的提交信息
-- **测试覆盖**：添加必要的测试用例
-- **文档更新**：更新相关文档
-
-## 📄 许可证
-
-本项目采用 MIT 许可证 - 查看 [LICENSE](LICENSE) 文件了解详情。
-
-## 🙏 致谢
-
-感谢以下开源项目和服务：
-
-- [FastAPI](https://fastapi.tiangolo.com/) - 现代化的Python Web框架
-- [Tailwind CSS](https://tailwindcss.com/) - 实用优先的CSS框架
-- [OpenAI](https://openai.com/) - 提供强大的AI模型
-- [Anthropic](https://anthropic.com/) - Claude AI模型
-- [Google AI](https://ai.google/) - Gemini模型
-
----
-
-<div align="center">
-
-**⭐ 如果这个项目对你有帮助，请给个Star！⭐**
-
-[🐛 报告Bug](../../issues) · [✨ 功能建议](../../issues) · [📖 文档](../../wiki)
-
-</div>
+本项目采用 [MIT License](LICENSE)。
